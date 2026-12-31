@@ -53,6 +53,29 @@ section h2::before{content:"";width:12px;height:12px;border-radius:4px;backgroun
 .more a{display:inline-block;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:8px 16px;border-radius:999px}
 #noresult{display:none;text-align:center;color:var(--muted);padding:40px 0}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 16px 40px;line-height:1.8}
+section,.gblock{scroll-margin-top:14px}
+#menubtn{position:fixed;top:14px;right:14px;z-index:60;width:48px;height:48px;border-radius:50%;border:2px solid #ffe1d1;background:#fff;box-shadow:0 4px 16px rgba(120,80,20,.18);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#menubtn span{display:block;width:20px;height:2.5px;border-radius:2px;background:var(--ink);transition:transform .2s,opacity .2s}
+#menubtn.open span:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+#menubtn.open span:nth-child(2){opacity:0}
+#menubtn.open span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+#menu{position:fixed;top:72px;right:14px;z-index:59;width:min(350px,92vw);max-height:min(78vh,720px);overflow-y:auto;background:#fff;border:2px solid #f3e4d3;border-radius:18px;box-shadow:0 14px 40px rgba(120,80,20,.22);padding:14px;display:none}
+#menu.open{display:block}
+#menu .msearch{width:100%;padding:10px 14px;border:2px solid #ffe1d1;border-radius:999px;font-size:15px;outline:none;margin-bottom:10px}
+#menu .msearch:focus{border-color:var(--accent)}
+.mitem{border-top:1px solid #f7ecdd;padding:8px 2px}
+.mitem:first-of-type{border-top:none}
+.mrow{display:flex;align-items:center;gap:6px}
+.mrow a.mlink{flex:1;text-decoration:none;color:var(--ink);font-weight:700;font-size:14.5px;padding:4px 6px;border-radius:8px}
+.mrow a.mlink:hover{background:#fff4e8;color:var(--accent)}
+.mrow .cnt{color:var(--accent);font-weight:800;font-size:12px}
+.mtog{border:none;background:#f5efe4;color:#8a7a5f;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:13px;flex:none;line-height:1}
+.mtog.open{transform:rotate(90deg)}
+.msubs{display:none;padding:2px 0 6px 14px}
+.msubs.open{display:block}
+.msubs a{display:flex;justify-content:space-between;text-decoration:none;color:#5c5344;font-size:13.5px;padding:5px 8px;border-radius:8px}
+.msubs a:hover{background:#eef7f3;color:#178a76}
+.msubs a .cnt{color:var(--teal);font-weight:700;font-size:11.5px}
 @media (max-width:520px){.grid{grid-template-columns:1fr}header{padding-top:24px}}
 </style>
 </head>
@@ -62,6 +85,11 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:26px 16px 4
 <p class="sub">ゲーム・技術・哲学・科学・日常の不思議――<br>noteで書き続けてきたエッセイ全367本を、シリーズごとに並べた目次です。毎日更新。</p>
 <div class="searchwrap"><input id="q" type="search" placeholder="タイトルや説明から検索…（例： Linux、忍者、言葉）" aria-label="検索"></div>
 </header>
+<button id="menubtn" aria-label="目次メニュー" aria-expanded="false"><span></span><span></span><span></span></button>
+<div id="menu" role="navigation" aria-label="全体の目次">
+<input class="msearch" id="mq" type="search" placeholder="検索…（例： Linux、忍者、言葉）" aria-label="メニュー内検索">
+<div id="mlist"></div>
+</div>
 <nav class="series" id="nav"></nav>
 <main id="main"></main>
 <p id="noresult">見つかりませんでした。別の言葉で試してみてください。</p>
@@ -93,14 +121,45 @@ DATA.series.forEach(s=>{
   const a1=document.createElement('a'); a1.href='#s-'+s.key; a1.innerHTML=(s.cover?'<img src="'+esc(s.cover)+'" alt="">':'')+esc(s.name)+' <span class="n">'+s.count+'</span>'; nav.appendChild(a1);
   const sec=document.createElement('section'); sec.id='s-'+s.key; sec.dataset.series='';
   let html='<h2>'+esc(s.name)+'</h2>'+(s.description?'<p class="sdesc">'+esc(s.description)+'</p>':'');
-  s.groups.forEach(g=>{
-    html+='<div class="gblock" data-group>'
+  s.groups.forEach((g,gi)=>{
+    html+='<div class="gblock" data-group id="g-'+esc(s.key)+'-'+gi+'">'
       + (g.name ? '<h3 class="ghead">'+esc(g.name)+'<span class="n">'+g.articles.length+'件</span></h3>' : '')
       + '<div class="grid">'+g.articles.map(card).join('')+'</div></div>';
   });
   sec.innerHTML=html;
   main.appendChild(sec);
 });
+const menubtn=document.getElementById('menubtn');
+const menu=document.getElementById('menu');
+const mlist=document.getElementById('mlist');
+DATA.series.forEach(s=>{
+  const named=s.groups.map((g,gi)=>({g,gi})).filter(x=>x.g.name);
+  const item=document.createElement('div'); item.className='mitem';
+  let h='<div class="mrow"><a class="mlink" href="#s-'+esc(s.key)+'">'+esc(s.name)+'</a><span class="cnt">'+s.count+'</span>';
+  if(named.length) h+='<button class="mtog" aria-label="サブジャンルを開く">▸</button>';
+  h+='</div>';
+  if(named.length){
+    h+='<div class="msubs">'+named.map(x=>'<a href="#g-'+esc(s.key)+'-'+x.gi+'"><span>'+esc(x.g.name)+'</span><span class="cnt">'+x.g.articles.length+'件</span></a>').join('')+'</div>';
+  }
+  item.innerHTML=h;
+  const tog=item.querySelector('.mtog');
+  if(tog) tog.addEventListener('click',()=>{tog.classList.toggle('open'); item.querySelector('.msubs').classList.toggle('open');});
+  mlist.appendChild(item);
+});
+function setMenu(open){
+  menu.classList.toggle('open',open); menubtn.classList.toggle('open',open);
+  menubtn.setAttribute('aria-expanded',open?'true':'false');
+  if(open){ const mq=document.getElementById('mq'); mq.value=q0.value; }
+}
+let menuOpen=false;
+menubtn.addEventListener('click',e=>{e.stopPropagation(); menuOpen=!menuOpen; setMenu(menuOpen);});
+menu.addEventListener('click',e=>{ if(e.target.closest('a')){ menuOpen=false; setMenu(false);} });
+document.addEventListener('click',e=>{ if(menuOpen && !menu.contains(e.target)){ menuOpen=false; setMenu(false);} });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && menuOpen){ menuOpen=false; setMenu(false);} });
+const q0=document.getElementById('q');
+const mq=document.getElementById('mq');
+mq.addEventListener('input',()=>{ q0.value=mq.value; q0.dispatchEvent(new Event('input')); });
+mq.addEventListener('keydown',e=>{ if(e.key==='Enter'){ menuOpen=false; setMenu(false); window.scrollTo({top:0,behavior:'smooth'}); } });
 const q=document.getElementById('q');
 q.addEventListener('input',()=>{
   const kw=q.value.trim().toLowerCase(); let any=false;
