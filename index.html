@@ -101,8 +101,9 @@ section,.gblock{scroll-margin-top:14px}
 .orow button:disabled{opacity:.3;cursor:default}
 .ofoot{display:flex;gap:8px;margin-top:14px}
 .ofoot button{flex:1;padding:10px;border-radius:999px;font-weight:700;font-size:13.5px;cursor:pointer}
-#odone{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none}
-#oreset{background:#fff;border:2px solid #f3e4d3;color:var(--ink)}
+.odone{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none}
+.oreset,.ocancel{background:#fff;border:2px solid #f3e4d3;color:var(--ink)}
+.ofoot.otop{margin:0 0 12px}
 @media (max-width:520px){.grid{grid-template-columns:1fr}header{padding-top:24px}}
 </style>
 </head>
@@ -120,7 +121,7 @@ section,.gblock{scroll-margin-top:14px}
 <button id="orderbtn" type="button">⇅ シリーズの並び替え</button>
 </div>
 <div id="omodal" role="dialog" aria-label="シリーズの並び替え">
-<div class="obox"><h3>シリーズの並び替え</h3><p class="onote">並び順はあなたのブラウザにだけ保存されます（この端末・このブラウザのみ）。「最近の記事」は常に先頭に固定です。</p><div id="olist"></div><div class="ofoot"><button id="oreset" type="button">デフォルトに戻す</button><button id="odone" type="button">完了</button></div></div>
+<div class="obox"><h3>シリーズの並び替え</h3><p class="onote">並び順はあなたのブラウザにだけ保存されます（この端末・このブラウザのみ）。「最近の記事」は常に先頭に固定です。</p><div class="ofoot otop"><button class="oreset" type="button">デフォルトに戻す</button><button class="ocancel" type="button">キャンセル</button><button class="odone" type="button">完了</button></div><div id="olist"></div><div class="ofoot"><button class="oreset" type="button">デフォルトに戻す</button><button class="ocancel" type="button">キャンセル</button><button class="odone" type="button">完了</button></div></div>
 </div>
 <main id="main"></main>
 <p id="noresult">見つかりませんでした。別の言葉で試してみてください。</p>
@@ -244,14 +245,17 @@ document.getElementById('orderbtn').addEventListener('click',()=>{
   menuOpen=false; setMenu(false);
   omodal.classList.add('open');
 });
-document.getElementById('odone').addEventListener('click',()=>{
+document.querySelectorAll('.odone').forEach(b=>b.addEventListener('click',()=>{
   try{ localStorage.setItem(LSKEY, JSON.stringify(draftOrder)); }catch(e){}
   location.reload();
-});
-document.getElementById('oreset').addEventListener('click',()=>{
+}));
+document.querySelectorAll('.oreset').forEach(b=>b.addEventListener('click',()=>{
   try{ localStorage.removeItem(LSKEY); }catch(e){}
   location.reload();
-});
+}));
+document.querySelectorAll('.ocancel').forEach(b=>b.addEventListener('click',()=>{
+  omodal.classList.remove('open');
+}));
 omodal.addEventListener('click',e=>{ if(e.target===omodal) omodal.classList.remove('open'); });
 </script>
 </body>
